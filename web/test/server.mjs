@@ -63,7 +63,8 @@ export async function startServer({ port = 0 } = {}) {
   // A file is kept by the browser and asked about each time, as the binary serves it.
   const sendFile = async (request, response, relative) => {
     const path = normalize(join(STATIC, relative));
-    if (!path.startsWith(STATIC) || path.includes(`${sep}.`)) return send(response, 404, {});
+    // Only the part below web/static is checked for dot names: a checkout may sit under one.
+    if (!path.startsWith(STATIC) || path.slice(STATIC.length).split(sep).some((part) => part.startsWith("."))) return send(response, 404, {});
     let body;
     try {
       body = await readFile(path);
