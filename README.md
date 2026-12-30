@@ -52,7 +52,7 @@ builds it:
 ```bash
 go run ./cmd/piru-shares -data /tmp/piru-shares-dev
 curl -s http://127.0.0.1:8789/api/s/health
-# {"version":1,"release":"1.0.0","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,"maxTTLSeconds":31536000,"allowsIndefinite":true,"inactivityExpirySeconds":2592000}
+# {"version":1,"release":"1.1.0","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,"maxTTLSeconds":31536000,"allowsIndefinite":true,"inactivityExpirySeconds":2592000}
 ```
 
 ## Versions
@@ -61,8 +61,8 @@ A share server has two version numbers. `GET /api/s/health` reports both, and so
 binary:
 
 ```bash
-curl -s https://shares.example.org/api/s/health   # {"version":1,"release":"1.0.0",…}
-piru-shares -version                              # piru-shares 1.0.0 (protocol 1)
+curl -s https://shares.example.org/api/s/health   # {"version":1,"release":"1.1.0",…}
+piru-shares -version                              # piru-shares 1.1.0 (protocol 1)
 ```
 
 | Field | What it numbers | When it changes |
@@ -262,7 +262,7 @@ the viewer's tests read too.
 
 | Method and path | Headers | Body | Answer |
 |---|---|---|---|
-| `GET /api/s/health` | | | `{"version":1,"release":"1.0.0","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,"maxTTLSeconds":31536000,"allowsIndefinite":true,"inactivityExpirySeconds":2592000}` |
+| `GET /api/s/health` | | | `{"version":1,"release":"1.1.0","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,"maxTTLSeconds":31536000,"allowsIndefinite":true,"inactivityExpirySeconds":2592000}` |
 | `GET /api/s/challenge` | | | `{"challenge":"…","bits":16,"expires":1766700000}` |
 | `PUT /api/s/{id}` to create | `If-None-Match: *`, `Authorization: Bearer <token>`, `X-PoW-Challenge`, `X-PoW-Solution`, optional `X-TTL-Seconds` | the blob | 201 · 400 · 401 · 403 · 409 · 413 · 429 · 503 |
 | `PUT /api/s/{id}` to replace | `Authorization: Bearer <token>`, optional `X-TTL-Seconds` | the blob | 200 · 400 · 401 · 404 · 413 · 429 · 503 |
