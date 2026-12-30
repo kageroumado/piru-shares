@@ -361,9 +361,9 @@ export class View {
       if (entry.kind === "dose") {
         const dose = entry.dose;
         const amount = dose.amountText ?? (dose.unknown ? t("unknownAmount") : null);
-        const facts = [amount, dose.routeText].filter((value) => value !== null).join(" · ");
         const title = add(el("p", "entry-title"), sessionText("strong", "entry-name", dose.name, model.lang));
-        if (facts !== "") title.append(sessionText("span", "entry-facts", facts, model.lang));
+        if (amount !== null) title.append(sessionText("span", "entry-facts", amount, model.lang));
+        if (dose.routeText !== null) title.append(sessionText("span", "route-pill", dose.routeText, model.lang));
         body.append(title);
         const notes = [];
         if (dose.endSec !== null) notes.push(t("over", { duration: durationText(dose.endSec - dose.tSec) }));

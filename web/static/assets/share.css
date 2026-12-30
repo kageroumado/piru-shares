@@ -1022,6 +1022,18 @@ button.entry-time:hover .entry-offset {
   font-weight: 650;
 }
 
+.route-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--route-bg);
+  color: var(--route-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .entry-facts,
 .entry-aside,
 .entry-kind,
