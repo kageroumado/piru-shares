@@ -340,19 +340,25 @@ type Expired struct {
 // among them, and a checkpoint alone leaves its bytes in place for later writes to overwrite.
 // Truncating it is what takes a blob deleted since the previous pass, by its owner, the operator
 // or its end, off the disk.
+//
+// The log is truncated whatever came before it: a blob its owner deleted since the last pass
+// leaves the disk even when this pass's own deletes fail.
 func (s *Store) Expire(now, idle int64) (Expired, error) {
 	var e Expired
+	err := s.expire(&e, now, idle)
+	return e, errors.Join(err, s.truncateLog())
+}
+
+func (s *Store) expire(e *Expired, now, idle int64) error {
 	var err error
 	if e.Timed, err = s.deleteBatched(`expires_at IS NOT NULL AND expires_at <= ?`, now); err != nil {
-		return e, err
+		return err
 	}
 	if e.Idle, err = s.deleteBatched(`expires_at IS NULL AND last_viewed_day <= ?`, now-idle); err != nil {
-		return e, err
+		return err
 	}
-	if _, err = s.db.Exec(fmt.Sprintf(`PRAGMA incremental_vacuum(%d)`, vacuumPages)); err != nil {
-		return e, err
-	}
-	return e, s.truncateLog()
+	_, err = s.db.Exec(fmt.Sprintf(`PRAGMA incremental_vacuum(%d)`, vacuumPages))
+	return err
 }
 
 // truncateLog checkpoints the write-ahead log into the database and truncates it to nothing.

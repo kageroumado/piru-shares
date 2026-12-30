@@ -14,7 +14,8 @@ encrypted copy and serves the page that opens it.
   you mean it to be read.
 - **A share ends when you say:** after the time you chose (an hour to a year, 30 days if you
   choose nothing), the moment you delete the link in Piru, or, for a link without an end
-  date, once nobody has opened it for 30 days.
+  date, once nobody has opened or updated it for 30 days. A link opened at least once a month
+  never ends on its own: delete it in Piru.
 - **What the server can see is this:** how many shares it holds, which of the three sizes each
   one is, the day each was made, the hour it was last replaced, the hour it ends, and for a
   link without an end date the day it was last opened. No count of views, no time of a view,
@@ -209,12 +210,13 @@ write, and the server keeps only its hash.
 | The UTC day it was last opened or replaced, for a share without an end date | To end it after 30 days unopened. The day only: no time of a view, no count, and a share with an end date gets no such writes at all |
 
 **When a share ends its row is deleted:** at its end date, 30 days after the last day it was
-opened, when its owner deletes the link, or when the operator takes it down. From that moment
+opened or updated, when its owner deletes the link, or when the operator takes it down. From that moment
 its id answers exactly what an id that never existed answers, byte for byte, so nobody can
 tell from the server whether a link once worked. A janitor removes ended rows every minute;
 until it has, they are already unreadable. Freed database pages are zeroed (`secure_delete`),
 so a deleted blob leaves `shares.db`, and the janitor truncates the write-ahead log beside it on
-every pass, so a blob deleted for any reason is gone from both files within a minute.
+every pass, even one whose deletes failed, so a blob deleted for any reason is gone from both
+files within a minute.
 
 **No time finer than the hour.** The minute a share was made or replaced is in no column, no
 header, no stats count and no log line. An entity tag is a hash of the blob and nothing else,
