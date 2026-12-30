@@ -813,7 +813,7 @@ func TestCommonHeaders(t *testing.T) {
 			}
 		}
 		wantCache := "no-store"
-		if name == "the page" || name == "an asset" {
+		if name == "an asset" {
 			wantCache = "no-cache"
 		}
 		if got := a.header.Get("Cache-Control"); got != wantCache {

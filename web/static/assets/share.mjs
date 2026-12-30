@@ -10,6 +10,8 @@ const NOW_EVERY_MS = 15_000;
 const FETCH_TIMEOUT_MS = 20_000;
 /** A tab brought to the front again and again asks the server at most this often. */
 const FOREGROUND_GAP_MS = 10_000;
+/** A link that does not update is asked about again, on coming back to its tab, at most this often. */
+const SNAPSHOT_GAP_MS = 60_000;
 
 const t = translator(pickLanguage(navigator.languages));
 document.documentElement.lang = t.language;
@@ -135,16 +137,35 @@ async function start() {
   }
 }
 
-/**
- * Asks the server whether a live link changed. A 304 costs nothing; a new blob is opened and
- * shown in place; a deleted link takes the session off the screen.
- */
+/** Asks the server whether a live link changed, on the minute or on Refresh. */
 function check(manual) {
   if (!state.polling || state.model === null) return Promise.resolve();
   if (!manual && (document.visibilityState !== "visible" || !shouldPoll(state.model))) {
     if (!shouldPoll(state.model)) show(state.model);
     return Promise.resolve();
   }
+  return ask(manual);
+}
+
+/**
+ * Asks again about the link on screen when the reader comes back to it, so a link deleted in
+ * the meantime shows as gone: a live one as it polls, any other at most once a minute, and
+ * either at once when Back restores the tab from the back-forward cache.
+ */
+function revisit({ restored }) {
+  if (state.model === null || state.link?.kind !== "sealed") return;
+  if (state.polling) {
+    if (restored || Date.now() - state.lastCheck >= FOREGROUND_GAP_MS) check(false);
+  } else if (restored || Date.now() - state.lastCheck >= SNAPSHOT_GAP_MS) {
+    ask(false);
+  }
+}
+
+/**
+ * Fetches the blob again under its entity tag. A 304 costs nothing; a new blob is opened and
+ * shown in place; a deleted link takes the session off the screen.
+ */
+function ask(manual) {
   state.checking ??= (async () => {
     state.lastCheck = Date.now();
     const link = state.link;
@@ -178,7 +199,13 @@ function check(manual) {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (state.model !== null) view.now(nowEpoch());
-  if (Date.now() - state.lastCheck >= FOREGROUND_GAP_MS) check(false);
+  revisit({ restored: false });
+});
+
+addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  if (state.model !== null) view.now(nowEpoch());
+  revisit({ restored: true });
 });
 
 // A key pasted into the address bar after the page loaded opens the link as a fresh visit.

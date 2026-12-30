@@ -23,9 +23,10 @@ type viewer struct {
 
 // page is one file as it is served.
 type page struct {
-	body        []byte
-	contentType string
-	etag        string
+	body         []byte
+	contentType  string
+	etag         string
+	cacheControl string
 }
 
 // contentTypes are the media types of the viewer's files, by extension. The table is fixed so a
@@ -59,6 +60,9 @@ func loadViewer(fsys fs.FS) (*viewer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("shares: viewer: %w", err)
 	}
+	// The page is never kept, so Back fetches it again, and a tab restored from the back-forward
+	// cache asks for its blob again: a deleted link shows as gone either way.
+	index.cacheControl = "no-store"
 	v := &viewer{index: index, assets: map[string]*page{}}
 	err = fs.WalkDir(fsys, assetsDir, func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -104,7 +108,7 @@ func loadPage(fsys fs.FS, name string) (*page, error) {
 		contentType = "application/octet-stream"
 	}
 	sum := sha256.Sum256(body)
-	return &page{body: body, contentType: contentType, etag: `"` + wire.Encode(sum[:12]) + `"`}, nil
+	return &page{body: body, contentType: contentType, etag: `"` + wire.Encode(sum[:12]) + `"`, cacheControl: "no-cache"}, nil
 }
 
 // servableName reports whether every segment of a path below assets/ is made of characters a
@@ -142,11 +146,11 @@ func (v *viewer) find(requestPath string) (*page, bool) {
 }
 
 // serve answers with the file, or 304 when If-None-Match names its entity tag. A browser keeps
-// a copy and asks each time whether it is current (no-cache), so a new release's viewer is the
+// an asset and asks each time whether it is current (no-cache), so a new release's viewer is the
 // one that opens a link.
 func (p *page) serve(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
-	h.Set("Cache-Control", "no-cache")
+	h.Set("Cache-Control", p.cacheControl)
 	h.Set("ETag", p.etag)
 	if etagMatches(r.Header.Values("If-None-Match"), p.etag) {
 		w.WriteHeader(http.StatusNotModified)

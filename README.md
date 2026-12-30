@@ -317,8 +317,9 @@ the viewer's tests read too.
   frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'`,
   `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`,
   `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow, noarchive` and
-  `X-Content-Type-Options: nosniff`. The page and its files are sent with an `ETag` and
-  `Cache-Control: no-cache`.
+  `X-Content-Type-Options: nosniff`. The page and its files are sent with an `ETag`. The page
+  has `Cache-Control: no-store`, so Back loads it again and a deleted link shows as gone; its
+  files have `Cache-Control: no-cache`.
 - **No CORS headers.** The API is for the app and for the page this server serves. A page on
   another site cannot read from it.
 
