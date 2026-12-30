@@ -88,7 +88,7 @@ export class View {
     sentence.setAttribute("role", "alert");
     section.append(sentence);
     if (RETRYABLE.includes(code)) {
-      const again = el("button", "button", this.t("tryAgain"));
+      const again = el("button", "button button-primary", this.t("tryAgain"));
       again.type = "button";
       again.addEventListener("click", () => this.actions.retry());
       section.append(again);
@@ -195,7 +195,7 @@ export class View {
     this.refreshNote = null;
     if (this.live) {
       const pill = add(el("span", "meta-item live"), el("span", "live-dot"), el("span", "", t("live")));
-      const refresh = el("button", "link-button", t("refresh"));
+      const refresh = el("button", "pill-button", t("refresh"));
       refresh.type = "button";
       refresh.addEventListener("click", () => this.actions.refresh());
       this.refreshNote = el("span", "meta-item refresh-note");
@@ -361,9 +361,9 @@ export class View {
       if (entry.kind === "dose") {
         const dose = entry.dose;
         const amount = dose.amountText ?? (dose.unknown ? t("unknownAmount") : null);
-        const facts = [amount, dose.routeText].filter((value) => value !== null).join(" · ");
         const title = add(el("p", "entry-title"), sessionText("strong", "entry-name", dose.name, model.lang));
-        if (facts !== "") title.append(sessionText("span", "entry-facts", facts, model.lang));
+        if (amount !== null) title.append(sessionText("span", "entry-facts", amount, model.lang));
+        if (dose.routeText !== null) title.append(sessionText("span", "route-pill", dose.routeText, model.lang));
         body.append(title);
         const notes = [];
         if (dose.endSec !== null) notes.push(t("over", { duration: durationText(dose.endSec - dose.tSec) }));

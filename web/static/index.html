@@ -7,7 +7,9 @@
 <meta name="description" content="A session shared from Piru. It is decrypted in your browser; the server holds only encrypted data.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#faf5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050407" media="(prefers-color-scheme: dark)">
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Piru">
@@ -16,20 +18,21 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Shared Piru Session">
 <meta name="twitter:description" content="Opens in your browser. The server holds only encrypted data.">
-<link rel="icon" href="/s/assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/s/assets/favicon.ico" type="image/x-icon">
+<link rel="icon" href="/s/assets/favicon.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/s/assets/touch.png" sizes="180x180">
 <link rel="stylesheet" href="/s/assets/share.css">
 <script type="module" src="/s/assets/share.mjs"></script>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="https://piruapp.com/" rel="noopener noreferrer">
-    <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <rect class="brand-mark-body" x="2.5" y="7.5" width="19" height="9" rx="4.5"/>
-      <path class="brand-mark-half" d="M12 7.5h5a4.5 4.5 0 0 1 0 9h-5z"/>
-    </svg>
-    <span>Piru</span>
-  </a>
-  <button class="link-button" id="theme" type="button" hidden></button>
+  <div class="top-inner">
+    <a class="brand glass-pill" href="https://piruapp.com/" rel="noopener noreferrer">
+      <img class="brand-icon" src="/s/assets/piru.avif" width="28" height="28" alt="">
+      <span>Piru</span>
+    </a>
+    <button class="theme glass-pill" id="theme" type="button" hidden></button>
+  </div>
 </header>
 <main id="main">
   <noscript>

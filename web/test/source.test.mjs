@@ -17,8 +17,10 @@ function code(source) {
     .replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
-test("what ships is the page, its modules, one stylesheet and one icon", () => {
-  assert.deepEqual(assets.slice().sort(), ["core.mjs", "dom.mjs", "glyphs.mjs", "icon.svg", "share.css", "share.mjs", "strings.mjs", "timeline.mjs", "view.mjs"]);
+test("what ships is the page, its modules, one stylesheet and the site's icons", () => {
+  assert.deepEqual(assets.slice().sort(), [
+    "core.mjs", "dom.mjs", "favicon.ico", "favicon.png", "glyphs.mjs", "piru.avif", "share.css", "share.mjs", "strings.mjs", "timeline.mjs", "touch.png", "view.mjs",
+  ]);
 });
 
 test("no script writes markup, evaluates text, or stores anything", async () => {
@@ -140,15 +142,18 @@ test("the page has nothing inline and loads only its own assets", async () => {
   assert.ok(!/<base\b|<form\b|<iframe\b|<object\b|<embed\b/i.test(html));
 });
 
-test("the stylesheet and the icon reach for nothing outside themselves", async () => {
+test("the stylesheet and the icons reach for nothing outside themselves", async () => {
   const css = await read("assets/share.css");
   assert.ok(!/@import/i.test(css));
   assert.ok(!/url\(/i.test(css));
   assert.ok(!/@font-face/i.test(css));
   assert.ok(!/expression\(|behavior:|-moz-binding/i.test(css));
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(css), "colors are written in oklch");
-  const icon = await read("assets/icon.svg");
-  assert.ok(!/<script|href|url\(|on[a-z]+=|<foreignObject|<image/i.test(icon));
+  // Each icon is the raster its name says, so none can carry markup or script.
+  const head = async (name, length) => (await readFile(`${STATIC}assets/${name}`)).subarray(0, length);
+  assert.deepEqual([...(await head("favicon.ico", 4))], [0, 0, 1, 0]);
+  for (const name of ["favicon.png", "touch.png"]) assert.deepEqual([...(await head(name, 8))], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], name);
+  assert.equal((await head("piru.avif", 12)).subarray(4).toString("latin1"), "ftypavif");
 });
 
 test("nothing that ships uses the words the product does not say", async () => {

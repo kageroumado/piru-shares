@@ -66,18 +66,19 @@ func TestViewerRoutes(t *testing.T) {
 	}
 }
 
-// A browser keeps the viewer's files and asks each time whether they are current.
+// A browser keeps the viewer's files and asks each time whether they are current. The page
+// itself is never kept, so Back cannot show a deleted link from a stored copy.
 func TestViewerCaching(t *testing.T) {
 	e := newEnv(t, nil)
 	c := e.anyone()
-	for _, path := range []string{"/s/", "/s/assets/app.js"} {
+	for path, cache := range map[string]string{"/s/": "no-store", "/s/" + newLink().id: "no-store", "/s/assets/app.js": "no-cache"} {
 		a := c.do("GET", path, nil, nil)
 		tag := a.header.Get("ETag")
-		if len(tag) != 18 || a.header.Get("Cache-Control") != "no-cache" {
+		if len(tag) != 18 || a.header.Get("Cache-Control") != cache {
 			t.Fatalf("GET %s: ETag %q, Cache-Control %q", path, tag, a.header.Get("Cache-Control"))
 		}
 		again := c.do("GET", path, map[string]string{"If-None-Match": tag}, nil)
-		if again.status != http.StatusNotModified || len(again.body) != 0 || again.header.Get("ETag") != tag || again.header.Get("Cache-Control") != "no-cache" {
+		if again.status != http.StatusNotModified || len(again.body) != 0 || again.header.Get("ETag") != tag || again.header.Get("Cache-Control") != cache {
 			t.Errorf("GET %s with its tag: %d, %v", path, again.status, again.header)
 		}
 		want(t, "a read with another tag", c.do("GET", path, map[string]string{"If-None-Match": `"other"`}, nil), http.StatusOK)

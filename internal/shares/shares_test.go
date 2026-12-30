@@ -348,7 +348,7 @@ func TestHealth(t *testing.T) {
 	e := newEnv(t, func(l *Limits) { l.PoWBits = 16 })
 	a := e.anyone().do("GET", "/api/s/health", nil, nil)
 	want(t, "health", a, http.StatusOK)
-	const body = `{"version":1,"release":"1.0.0","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,` +
+	const body = `{"version":1,"release":"1.1.0","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,` +
 		`"maxTTLSeconds":31536000,"allowsIndefinite":true,"inactivityExpirySeconds":2592000}` + "\n"
 	if string(a.body) != body {
 		t.Fatalf("health answered\n%s\nwant\n%s", a.body, body)
@@ -356,8 +356,8 @@ func TestHealth(t *testing.T) {
 	if got := a.header.Get("Content-Type"); got != "application/json" {
 		t.Errorf("Content-Type %q", got)
 	}
-	if Release != "1.0.0" || wire.ProtocolVersion != 1 {
-		t.Errorf("release %s, protocol %d: the pinned answer above goes with 1.0.0 and 1", Release, wire.ProtocolVersion)
+	if Release != "1.1.0" || wire.ProtocolVersion != 1 {
+		t.Errorf("release %s, protocol %d: the pinned answer above goes with 1.1.0 and 1", Release, wire.ProtocolVersion)
 	}
 }
 
@@ -813,7 +813,7 @@ func TestCommonHeaders(t *testing.T) {
 			}
 		}
 		wantCache := "no-store"
-		if name == "the page" || name == "an asset" {
+		if name == "an asset" {
 			wantCache = "no-cache"
 		}
 		if got := a.header.Get("Cache-Control"); got != wantCache {

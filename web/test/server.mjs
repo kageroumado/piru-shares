@@ -60,17 +60,19 @@ export async function startServer({ port = 0 } = {}) {
     response.end(body);
   };
 
-  // A file is kept by the browser and asked about each time, as the binary serves it.
+  // A file is kept by the browser and asked about each time, as the binary serves it; the page
+  // itself is never kept.
   const sendFile = async (request, response, relative) => {
     const path = normalize(join(STATIC, relative));
-    if (!path.startsWith(STATIC) || path.includes(`${sep}.`)) return send(response, 404, {});
+    // Only the part below web/static is checked for dot names: a checkout may sit under one.
+    if (!path.startsWith(STATIC) || path.slice(STATIC.length).split(sep).some((part) => part.startsWith("."))) return send(response, 404, {});
     let body;
     try {
       body = await readFile(path);
     } catch {
       return send(response, 404, {});
     }
-    const headers = { "Cache-Control": "no-cache", ETag: tagOf(body) };
+    const headers = { "Cache-Control": relative === "index.html" ? "no-store" : "no-cache", ETag: tagOf(body) };
     if (request.headers["if-none-match"] === headers.ETag) return send(response, 304, headers);
     send(response, 200, { ...headers, "Content-Type": TYPES[extname(path)] ?? "application/octet-stream" }, body);
   };
