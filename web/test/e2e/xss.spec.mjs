@@ -30,7 +30,7 @@ function poison(value, { keepEnumerations, payloads = PAYLOADS }) {
 
 const ALLOWED_TAGS = new Set([
   "html", "head", "meta", "title", "link", "script", "body", "header", "main", "footer", "section", "div", "span", "p", "a",
-  "h1", "h2", "strong", "button", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td",
+  "h1", "h2", "strong", "button", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "img",
   "svg", "g", "path", "circle", "rect", "line", "text",
 ]);
 const ALLOWED_IDS = new Set(["main", "theme", "foot-note", "shared-from"]);
@@ -54,6 +54,7 @@ async function expectIntendedDOM(page, origin) {
         other: ["action", "formaction", "srcdoc", "data"].filter((name) => node.hasAttribute(name)),
       })),
       scripts: [...document.scripts].map((node) => node.getAttribute("src")),
+      images: [...document.images].map((node) => node.getAttribute("src")),
       stylesheets: document.styleSheets.length,
     };
   });
@@ -63,10 +64,12 @@ async function expectIntendedDOM(page, origin) {
   for (const style of dom.styles) expect(style).toMatch(STYLE);
   for (const name of dom.classes) expect(name).toMatch(/^[a-z][a-z0-9-]*$/);
   expect(dom.scripts).toEqual(["/s/assets/share.mjs"]);
+  // The one image is the brand icon the page's own markup holds.
+  expect(dom.images).toEqual(["/s/assets/piru.avif"]);
   expect(dom.stylesheets).toBe(1);
   for (const link of dom.links) {
     expect(link.other).toEqual([]);
-    if (link.tag === "script") continue;
+    if (link.tag === "script" || link.tag === "img") continue;
     expect(link.src).toBeNull();
     if (link.tag === "link") {
       expect(link.href).toMatch(/^\/s\/assets\/[a-z.]+$/);

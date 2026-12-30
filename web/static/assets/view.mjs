@@ -88,7 +88,7 @@ export class View {
     sentence.setAttribute("role", "alert");
     section.append(sentence);
     if (RETRYABLE.includes(code)) {
-      const again = el("button", "button", this.t("tryAgain"));
+      const again = el("button", "button button-primary", this.t("tryAgain"));
       again.type = "button";
       again.addEventListener("click", () => this.actions.retry());
       section.append(again);
@@ -195,7 +195,7 @@ export class View {
     this.refreshNote = null;
     if (this.live) {
       const pill = add(el("span", "meta-item live"), el("span", "live-dot"), el("span", "", t("live")));
-      const refresh = el("button", "link-button", t("refresh"));
+      const refresh = el("button", "pill-button", t("refresh"));
       refresh.type = "button";
       refresh.addEventListener("click", () => this.actions.refresh());
       this.refreshNote = el("span", "meta-item refresh-note");
