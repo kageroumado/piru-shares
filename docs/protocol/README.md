@@ -139,7 +139,7 @@ token only that device holds.
   management. The token is not the key and is never in a link: someone who reads a share
   cannot change it.
 - A client that loses the token can no longer replace or delete the share. It ends on its
-  own at its end date, or 30 days after it was last opened.
+  own at its end date, or 30 days after it was last opened or updated.
 
 ## The share server
 
