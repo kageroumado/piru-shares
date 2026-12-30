@@ -1,0 +1,1031 @@
+/*
+ * The share page. One job: read a session at a glance and scrub it.
+ *
+ * Type: the system sans, one family. Radius: none; a circle only where a mark is a dot.
+ * Accent: pink marks the moment being looked at (the cursor, a live session, focus).
+ * A substance keeps its own color wherever it appears, through `.tint`.
+ * Colors are piruapp.com's oklch tokens, dark by default and light on request.
+ */
+
+:root {
+  color-scheme: dark;
+  --ground: oklch(17% 0.035 310);
+  --surface: oklch(23% 0.045 316);
+  --raised: oklch(29% 0.065 320);
+  --ink: oklch(94% 0.022 330);
+  --secondary: oklch(80% 0.035 325);
+  --muted: oklch(68% 0.035 325);
+  --line: oklch(46% 0.069 321);
+  --line-soft: oklch(35% 0.055 321);
+  --accent: oklch(81% 0.14 344);
+  --selection: oklch(46% 0.12 335);
+
+  --phase-comeup: oklch(77% 0.13 255);
+  --phase-peak: oklch(79% 0.16 147);
+  --phase-offset: oklch(81% 0.14 67);
+  --caution: oklch(83% 0.13 90);
+  --unsafe: oklch(77% 0.15 55);
+  --dangerous: oklch(73% 0.17 25);
+
+  /* A substance color is drawn inside this lightness band, so any color reads on the surface. */
+  --mark-min: 0.64;
+  --mark-max: 0.9;
+  --neutral-mark: oklch(72% 0.03 325);
+
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --gutter: clamp(16px, 4vw, 24px);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --ground: oklch(93% 0.028 329);
+    --surface: oklch(97% 0.014 335);
+    --raised: oklch(88% 0.052 331);
+    --ink: oklch(28% 0.059 313);
+    --secondary: oklch(43% 0.065 318);
+    --muted: oklch(49% 0.059 315);
+    --line: oklch(67% 0.071 326);
+    --line-soft: oklch(82% 0.04 328);
+    --accent: oklch(46% 0.185 347);
+    --selection: oklch(84% 0.09 335);
+    --phase-comeup: oklch(47% 0.16 255);
+    --phase-peak: oklch(45% 0.14 147);
+    --phase-offset: oklch(48% 0.12 67);
+    --caution: oklch(46% 0.1 85);
+    --unsafe: oklch(48% 0.14 50);
+    --dangerous: oklch(47% 0.19 27);
+    --mark-min: 0.42;
+    --mark-max: 0.64;
+    --neutral-mark: oklch(52% 0.04 320);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground: oklch(93% 0.028 329);
+  --surface: oklch(97% 0.014 335);
+  --raised: oklch(88% 0.052 331);
+  --ink: oklch(28% 0.059 313);
+  --secondary: oklch(43% 0.065 318);
+  --muted: oklch(49% 0.059 315);
+  --line: oklch(67% 0.071 326);
+  --line-soft: oklch(82% 0.04 328);
+  --accent: oklch(46% 0.185 347);
+  --selection: oklch(84% 0.09 335);
+  --phase-comeup: oklch(47% 0.16 255);
+  --phase-peak: oklch(45% 0.14 147);
+  --phase-offset: oklch(48% 0.12 67);
+  --caution: oklch(46% 0.1 85);
+  --unsafe: oklch(48% 0.14 50);
+  --dangerous: oklch(47% 0.19 27);
+  --mark-min: 0.42;
+  --mark-max: 0.64;
+  --neutral-mark: oklch(52% 0.04 320);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 15px/1.55 var(--font);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h2 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.top,
+main,
+.foot {
+  width: min(100%, 760px);
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+/* Top bar */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.brand-mark-body {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.brand-mark-half {
+  fill: var(--accent);
+}
+
+.link-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.link-button:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+/* Opening, and the problem screen */
+
+.status {
+  margin-top: 22vh;
+  color: var(--secondary);
+  animation: appear 0s 0.4s both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+.problem {
+  max-width: 34rem;
+  margin-top: 18vh;
+}
+
+.problem-text {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.problem-text + .problem-text {
+  margin-top: 12px;
+}
+
+.problem .button {
+  margin-top: 24px;
+}
+
+/* Session heading */
+
+.session-head {
+  padding: 16px 0 24px;
+}
+
+.title {
+  font-size: clamp(24px, 6vw, 30px);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  margin-top: 4px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.live {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot {
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(0.6);
+  }
+}
+
+.summary {
+  max-width: 62ch;
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+
+.estimate {
+  margin-top: 12px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+/* Cards */
+
+.card {
+  margin-top: 16px;
+  padding: 20px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+}
+
+.card > h2 {
+  margin-bottom: 8px;
+}
+
+/* A substance's color: the stylesheet's neutral until the page paints `--c` from three numbers. */
+
+.tint {
+  --c: var(--neutral-mark);
+  --mark: var(--c);
+}
+
+@supports (color: oklch(from red clamp(0.4, l, 0.9) c h)) {
+  .tint {
+    --mark: oklch(from var(--c) clamp(var(--mark-min), l, var(--mark-max)) c h);
+  }
+}
+
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+/* Timeline */
+
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.scrub-time {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.scrub-offset {
+  font-size: 24px;
+  font-weight: 680;
+  line-height: 1.2;
+}
+
+.scrub-clock {
+  color: var(--secondary);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+}
+
+.segment {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.segment + .segment {
+  border-left: 1px solid var(--line);
+}
+
+.segment[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.segment:hover {
+  color: var(--ink);
+}
+
+.chart {
+  position: relative;
+  margin: 12px -8px 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.tick {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+
+.tick-label,
+.now-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.now-label {
+  fill: var(--secondary);
+}
+
+.baseline {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.series-area {
+  fill: var(--mark);
+  fill-opacity: 0.18;
+}
+
+.series-line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dose-mark,
+.cursor-dot {
+  fill: var(--mark);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.dose-mark-open {
+  fill: var(--surface);
+  stroke: var(--mark);
+}
+
+.cursor {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.now-rule {
+  stroke: var(--secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.row-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The label covers the time marks behind it, so none runs through its letters. */
+.row-label {
+  position: absolute;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding-right: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tables: the timeline's readings, the measured findings, elimination */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 8px 12px 8px 0;
+  font-weight: 400;
+  text-align: start;
+  vertical-align: top;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+thead th {
+  padding-block: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  vertical-align: bottom;
+}
+
+tbody tr {
+  border-top: 1px solid var(--line-soft);
+}
+
+tbody th {
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.readout {
+  margin-top: 8px;
+  table-layout: fixed;
+}
+
+.readout .readout-number {
+  width: 6.5em;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.readout .readout-phase {
+  width: 9.5em;
+  padding-left: 16px;
+  white-space: nowrap;
+}
+
+.readout tbody td,
+.readout tbody th {
+  vertical-align: middle;
+}
+
+.readout-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A long name takes a second line before it is cut. */
+.readout-text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.count {
+  flex: none;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* No more specific than the phase classes below, which color the word when there is a phase. */
+:where(tbody) .readout-phase {
+  color: var(--secondary);
+}
+
+td.readout-phase > .glyph {
+  margin-right: 8px;
+  vertical-align: -0.16em;
+}
+
+.phase-comeup {
+  color: var(--phase-comeup);
+}
+
+.phase-peak {
+  color: var(--phase-peak);
+}
+
+.phase-offset {
+  color: var(--phase-offset);
+}
+
+.phase-before,
+.phase-ended {
+  color: var(--muted);
+}
+
+.glyph {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph-solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+
+.measurements .number {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.measurements th:not(:last-child),
+.measurements td:not(:last-child) {
+  padding-right: 20px;
+}
+
+/*
+ * The three short columns of a finding keep a line each before the sentence wraps; the
+ * substance's width comes from the column, not from a header as short as 物质.
+ */
+.findings thead th:nth-child(1) {
+  width: 16%;
+}
+
+.findings thead th:nth-child(2),
+.findings thead th:nth-child(3) {
+  width: 22%;
+}
+
+.figures tbody th {
+  width: 30%;
+}
+
+.measurements thead th {
+  white-space: nowrap;
+}
+
+.source {
+  display: inline-block;
+  margin-block: -4px;
+  padding-block: 4px;
+  white-space: nowrap;
+}
+
+/* Class interactions */
+
+.warning {
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.warning:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.warning:last-child {
+  padding-bottom: 0;
+}
+
+.warning-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+.severity {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--severity);
+  font-weight: 650;
+}
+
+.pips {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.pip {
+  width: 6px;
+  height: 8px;
+  border: 1px solid var(--severity);
+}
+
+.pip-on {
+  background: var(--severity);
+}
+
+.severity-caution {
+  --severity: var(--caution);
+}
+
+.severity-unsafe {
+  --severity: var(--unsafe);
+}
+
+.severity-dangerous {
+  --severity: var(--dangerous);
+}
+
+.warning-pair {
+  font-weight: 600;
+}
+
+.warning-detail {
+  margin-top: 2px;
+  color: var(--secondary);
+  white-space: pre-wrap;
+}
+
+/* Doses and notes */
+
+.entries {
+  margin-top: 32px;
+}
+
+.entries > h2 {
+  margin-bottom: 8px;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 4.75rem 10px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.entry-time {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  line-height: inherit;
+  text-align: start;
+}
+
+button.entry-time:hover .entry-offset {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.entry-clock {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.entry-mark {
+  width: 10px;
+  height: 10px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+.entry-mark-note {
+  border: 1.5px solid var(--line);
+  background: none;
+}
+
+.entry-mark-open {
+  border: 1.5px solid var(--mark);
+  background: none;
+}
+
+.entry-title {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.entry-name {
+  font-weight: 650;
+}
+
+.entry-facts,
+.entry-aside,
+.entry-kind,
+.note-structure,
+.note-descriptors {
+  color: var(--secondary);
+}
+
+.entry-aside,
+.entry-kind,
+.note-structure,
+.note-descriptors {
+  font-size: 14px;
+}
+
+.note-text {
+  white-space: pre-wrap;
+}
+
+.note-structure {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+
+.note-text + .note-structure,
+.note-text + .note-descriptors,
+.note-structure + .note-descriptors {
+  margin-top: 4px;
+}
+
+.descriptor-domain {
+  margin-right: 8px;
+  color: var(--muted);
+}
+
+/* Copy buttons and the footer */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: none;
+  font-weight: 600;
+}
+
+.button:hover {
+  background: var(--raised);
+}
+
+.foot {
+  margin-top: 48px;
+  padding-block: 20px 40px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.foot::before {
+  content: "";
+  display: block;
+  margin-bottom: 20px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.foot p + p {
+  margin-top: 4px;
+}
+
+.offscreen {
+  position: fixed;
+  top: 0;
+  left: -200vw;
+}
+
+/* A narrow screen: tables stack, each cell under its column's name. */
+
+@media (max-width: 600px) {
+  .card {
+    padding: 16px;
+  }
+
+  .measurements thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .measurements tr {
+    display: block;
+    padding: 12px 0;
+  }
+
+  .measurements tbody tr:first-child {
+    border-top: 0;
+    padding-top: 4px;
+  }
+
+  .measurements tbody tr:last-child {
+    padding-bottom: 0;
+  }
+
+  .measurements th,
+  .measurements td {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 2px 0;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .measurements tbody th {
+    display: block;
+    padding-bottom: 4px;
+  }
+
+  .measurements td::before {
+    content: attr(data-column);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.75;
+  }
+
+  .measurements .number {
+    text-align: start;
+  }
+
+  /* Figures are short, so they sit three to a line, each under its name. */
+  .figures tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .figures tbody th {
+    grid-column: 1 / -1;
+    width: auto;
+    padding-bottom: 0;
+  }
+
+  .figures td {
+    display: block;
+    padding: 0;
+  }
+
+  .figures td::before {
+    display: block;
+  }
+
+  /* A name gets a line to itself, and its three readings sit under their headings. */
+  .readout tr {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+
+  .readout thead .readout-name {
+    display: none;
+  }
+
+  .readout tbody .readout-name {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .readout .readout-number,
+  .readout .readout-phase {
+    width: auto;
+    padding-inline: 0;
+    text-align: start;
+  }
+
+  .readout tbody td {
+    padding-top: 2px;
+  }
+
+  /* Readings start under the name, past its color mark. */
+  .readout tr > :nth-child(2) {
+    padding-left: 18px;
+  }
+
+  .readout .readout-amount {
+    min-width: 5em;
+    text-align: end;
+  }
+
+  .measurements th:not(:last-child),
+  .measurements td:not(:last-child) {
+    padding-right: 0;
+  }
+
+  .actions .button {
+    flex: 1 1 auto;
+    padding: 0 12px;
+  }
+
+  .entry {
+    grid-template-columns: 4.25rem 10px minmax(0, 1fr);
+    column-gap: 10px;
+  }
+}
+
+@media (pointer: coarse) {
+  .segment {
+    min-height: 44px;
+  }
+
+  .source {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+
+  .entry-time {
+    min-height: 44px;
+    align-content: start;
+  }
+}

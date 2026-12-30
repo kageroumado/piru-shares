@@ -1,0 +1,9 @@
+/piru-shares
+/dist/
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+/web/test/shots/
+/.claude/
+.DS_Store

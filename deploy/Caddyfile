@@ -1,0 +1,54 @@
+# Caddy site for a Piru share server: TLS in front of the loopback listener. Put your host name
+# in place of shares.example.org; Caddy gets and renews the certificate. To serve shares from a
+# site you already run, copy the two `handle` blocks and `handle_errors` into its block: the
+# server answers under /s/ and /api/s/ and nowhere else.
+#
+# NO ACCESS LOG. This block has no `log` directive and must never get one: a share's id is in
+# the path of every request for it, so an access log would record which share was opened, when
+# and from which address. Caddy writes access logs only for sites that ask for one.
+#
+# Caddy sets X-Forwarded-For to the address it accepted the connection from, so the server runs
+# with `-client-ip-header X-Forwarded-For`. With a CDN in front of Caddy that address is the
+# CDN's: name the CDN's own client-address header instead, and let only the CDN reach Caddy,
+# since anyone who can reach it directly can write that header themselves.
+shares.example.org {
+    # The server sets its own headers on every answer (a strict Content-Security-Policy,
+    # no-referrer, nosniff, noindex). These cover the answers Caddy gives itself, and tell a
+    # browser that has opened one link never to ask for the page over plain HTTP.
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Robots-Tag "noindex, nofollow, noarchive"
+        Strict-Transport-Security "max-age=63072000"
+    }
+
+    handle /api/s/* {
+        # The largest blob is 65,565 bytes and the server refuses anything longer itself; this
+        # only stops it at the edge.
+        request_body {
+            max_size 72KB
+        }
+        # The server reads the path exactly as sent, so nothing here may rewrite it.
+        reverse_proxy 127.0.0.1:8789
+    }
+
+    # The page that opens a link, and its files. It is the same for every link: the key is in
+    # the part of the address after #, which a browser never sends.
+    handle /s/* {
+        reverse_proxy 127.0.0.1:8789
+    }
+
+    handle {
+        respond 404
+    }
+
+    # Every error goes through this route. Without one, Caddy logs each proxy error (a 502
+    # while the server restarts, say) at ERROR with the whole request: the caller's address,
+    # the URI with the share's id, and for an owner's request the manage token. A handled error
+    # is logged at DEBUG only, which a default Caddy does not keep. README.md, "Run your own",
+    # has the check.
+    handle_errors {
+        respond {err.status_code}
+    }
+}

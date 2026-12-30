@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Format
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race ./...
+      - name: Install script
+        run: deploy/install_test.sh
+      - name: Build for other systems
+        run: |
+          for target in linux/arm64 darwin/arm64 freebsd/amd64 windows/amd64; do
+            GOOS="${target%/*}" GOARCH="${target#*/}" go build ./...
+          done
+
+  # The viewer's unit tests need Node and nothing else: no packages are installed. The browser
+  # tests under web/test/e2e are run by hand (web/test/package.json).
+  viewer:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test
+        run: |
+          shopt -s nullglob
+          tests=(web/test/*.test.mjs)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "web/test holds no tests"
+            exit 0
+          fi
+          node --version
+          node --test "${tests[@]}"

@@ -1,0 +1,20 @@
+{
+  "name": "piru-shares-viewer-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests for the share viewer in web/static. The viewer itself has no dependencies and no build step.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "e2e": "playwright test",
+    "serve": "node server.mjs",
+    "shots": "node shots.mjs",
+    "binary": "node binary.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.0",
+    "@playwright/test": "1.61.0"
+  }
+}
