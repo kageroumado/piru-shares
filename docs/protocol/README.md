@@ -149,7 +149,7 @@ in the [server README](../../README.md#endpoints).
 **Before the first upload to a host:** `GET /api/s/health`. A share server answers
 
 ```json
-{"version":1,"release":"1.1.0","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,"maxTTLSeconds":31536000,"allowsIndefinite":true,"inactivityExpirySeconds":2592000}
+{"version":1,"release":"1.1.1","maxBytes":65565,"powBits":16,"defaultTTLSeconds":2592000,"maxTTLSeconds":31536000,"allowsIndefinite":true,"inactivityExpirySeconds":2592000}
 ```
 
 | Field | Is |
