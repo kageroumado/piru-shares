@@ -33,7 +33,7 @@ const ALLOWED_TAGS = new Set([
   "h1", "h2", "strong", "button", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "img",
   "svg", "g", "path", "circle", "rect", "line", "text",
 ]);
-const ALLOWED_IDS = new Set(["main", "theme", "foot-note", "shared-from"]);
+const ALLOWED_IDS = new Set(["main", "theme", "theme-glyph", "foot-note", "foot-estimate", "get-piru", "shared-from"]);
 const STYLE = /^(--c: (rgb\(\d+ \d+ \d+\)|color\(display-p3 [\d.]+ [\d.]+ [\d.]+\));|top: [\d.]+px;)$/;
 
 /** Asserts the DOM holds only what the renderer builds. */
@@ -130,7 +130,7 @@ for (const keepEnumerations of [false, true]) {
 
     const dom = await expectIntendedDOM(page, server.origin);
     // Of the nine source URLs only the two https ones became links, with the href the URL parser gave back.
-    const sources = dom.links.filter((item) => item.tag === "a" && !item.href.startsWith("https://piruapp.com"));
+    const sources = dom.links.filter((item) => item.tag === "a" && !/^https:\/\/(piruapp\.com\/|kagerou\.glass\/get\/piru\/)/.test(item.href));
     expect(sources.map((item) => new URL(item.href).hostname)).toEqual(["example.org", "example.org"]);
     for (const item of sources) expect(item.href).not.toMatch(/["<> ]/);
     await expect(page.locator("a.source")).toHaveCount(2);

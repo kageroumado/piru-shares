@@ -20,6 +20,8 @@ const PROBLEMS = {
 };
 const RETRYABLE = ["offline", "busy"];
 const COPIED_FOR_MS = 1600;
+// The site's theme marks: the sun switches to light, the moon to dark.
+const THEME_GLYPHS = { light: "\u2600", dark: "\u263E" };
 
 export class View {
   /**
@@ -31,7 +33,10 @@ export class View {
     this.actions = actions;
     this.main = document.getElementById("main");
     this.footNote = document.getElementById("foot-note");
+    this.footEstimate = document.getElementById("foot-estimate");
     this.themeButton = document.getElementById("theme");
+    this.themeGlyph = document.getElementById("theme-glyph");
+    this.getPiru = document.getElementById("get-piru");
     this.timeline = null;
     this.model = null;
     this.sections = null;
@@ -47,6 +52,12 @@ export class View {
     this.dateFormat = format({ weekday: "short", month: "short", day: "numeric" });
 
     document.getElementById("shared-from").textContent = t("sharedFrom");
+    // The page holds one Get Piru link per store; the reader's device picks which one shows.
+    const platform = piruPlatform(navigator);
+    for (const link of this.getPiru.querySelectorAll("a")) {
+      link.textContent = t("getPiru");
+      link.hidden = link.dataset.platform !== platform;
+    }
     this.themeButton.addEventListener("click", () => this.toggleTheme());
     matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => this.showTheme());
     this.showTheme();
@@ -61,7 +72,7 @@ export class View {
 
   showTheme() {
     const next = this.theme() === "dark" ? "light" : "dark";
-    this.themeButton.textContent = this.t(next === "light" ? "toLight" : "toDark");
+    this.themeGlyph.textContent = THEME_GLYPHS[next];
     this.themeButton.setAttribute("aria-label", this.t(next === "light" ? "toLightLabel" : "toDarkLabel"));
   }
 
@@ -78,7 +89,7 @@ export class View {
     const status = el("p", "status", this.t("opening"));
     status.setAttribute("role", "status");
     this.main.replaceChildren(status);
-    this.footNote.textContent = "";
+    this.clearFoot();
   }
 
   problem(code) {
@@ -94,7 +105,13 @@ export class View {
       section.append(again);
     }
     this.main.replaceChildren(section);
+    this.clearFoot();
+  }
+
+  clearFoot() {
     this.footNote.textContent = "";
+    this.footEstimate.textContent = "";
+    this.getPiru.hidden = true;
   }
 
   dropSession() {
@@ -126,6 +143,8 @@ export class View {
     }
     this.clock = model.startEpoch === null ? null : this.clockWords(model.startEpoch);
     this.footNote.textContent = this.t(offline ? "offlineLink" : "decrypted");
+    this.footEstimate.textContent = this.t("modelEstimate");
+    this.getPiru.hidden = false;
     this.timeline.setModel(model, this.clock, this.nowOffset(nowEpoch));
     this.fillHead(nowEpoch);
     this.fillWarnings();
@@ -211,7 +230,6 @@ export class View {
       title,
       meta,
       ...(model.summary === null ? [] : [sessionText("p", "summary", model.summary, model.lang)]),
-      el("p", "estimate", t("modelEstimate")),
     );
   }
 
@@ -427,6 +445,17 @@ export class View {
     button.setAttribute("aria-live", "polite");
     return button;
   }
+}
+
+/**
+ * Which store's Get Piru link the reader sees: `ios`, `android`, `mac`, or `web` for piruapp.com.
+ * An iPad asks for a desktop site and names itself a Mac, so a Mac with a touch screen is an iPad.
+ */
+export function piruPlatform({ userAgent = "", maxTouchPoints = 0 } = {}) {
+  const mac = /Macintosh/.test(userAgent);
+  if (/iPhone|iPad|iPod/.test(userAgent) || (mac && maxTouchPoints > 1)) return "ios";
+  if (/Android/.test(userAgent)) return "android";
+  return mac ? "mac" : "web";
 }
 
 /** Puts text on the clipboard, through the old selection command where the new API is refused. */

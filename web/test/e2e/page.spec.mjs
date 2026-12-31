@@ -59,6 +59,7 @@ test("the head names no session", async ({ page, publish, watch }) => {
   expect(head.metas["og:title"]).toBe("Shared Piru Session");
   expect(head.metas["twitter:title"]).toBe("Shared Piru Session");
   expect(head.metas["og:image"]).toBeUndefined();
+  expect(head.metas["apple-itunes-app"]).toBe("app-id=6816091306");
   for (const word of ["Saturday", "2-MMC", "Caffeine", "lake"]) expect(head.html).not.toContain(word);
   await watch.clean();
 });
@@ -68,8 +69,11 @@ test("the protocol's vector opens and shows the whole session", async ({ page, s
   server.put(vector.id, Buffer.from(vector.wireBase64, "base64"));
   await page.goto(`${server.origin}/s/${vector.id}#${vector.key}`);
   await expect(page.locator("h1")).toHaveText("Saturday session");
-  await expect(page.locator(".estimate")).toHaveText("Model estimate · not medical advice");
+  await expect(page.locator("#foot-estimate")).toHaveText("Model estimate · not medical advice");
   await expect(page.locator(".meta")).toHaveText("T+ counts from the first dose");
+  // With no clock there is no Now: the scrubber starts at the peak and says so.
+  await expect(page.locator(".scrub-note")).toHaveText("Session peak");
+  await expect(page.locator(".scrub-clock")).toBeHidden();
   await expect(page.locator(".summary")).toHaveText("Calm, clear headspace throughout.");
   await expect(page.getByRole("heading", { name: "Class Interactions" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pharmacokinetic Findings" })).toBeVisible();
@@ -90,6 +94,12 @@ test("the protocol's vector opens and shows the whole session", async ({ page, s
   await expect(findings.locator(".severity")).toHaveCount(0);
   await expect(findings).not.toContainText(/Caution|Unsafe|Dangerous/);
   await expect(page.locator("#foot-note")).toHaveText("Decrypted in your browser. The server holds only encrypted data.");
+  // One Get Piru link shows, as wide as the cards.
+  const get = page.getByRole("link", { name: "Get Piru" });
+  await expect(get).toHaveCount(1);
+  await expect(get).toHaveAttribute("href", /^https:\/\/(kagerou\.glass\/get\/piru\/(ios|mac|android)\?from=share|piruapp\.com\/)$/);
+  const width = (locator) => locator.evaluate((node) => node.getBoundingClientRect().width);
+  expect(await width(get)).toBeCloseTo(await width(page.locator(".timeline")), 0);
   await watch.clean();
 });
 
@@ -104,6 +114,7 @@ test("the timeline is a slider the keyboard and the pointer both move", async ({
   await page.keyboard.press("Home");
   await expect(chart).toHaveAttribute("aria-valuenow", "0");
   await expect(page.locator(".scrub-offset")).toHaveText("T+0:00");
+  await expect(page.locator(".scrub-note")).toBeHidden();
   await expect(chart).toHaveAttribute("aria-valuetext", /^T\+0:00\. /);
 
   await page.keyboard.press("ArrowRight");
@@ -200,9 +211,9 @@ test("the theme follows the system, switches for the page, and is not remembered
   await expect(page.locator(".session-head")).toBeVisible();
   const dark = await background();
   const button = page.getByRole("button", { name: "Switch to light mode" });
-  await expect(button).toHaveText("Light");
+  await expect(button).toHaveText("\u2600");
   await button.click();
-  await expect(page.getByRole("button", { name: "Switch to dark mode" })).toHaveText("Dark");
+  await expect(page.getByRole("button", { name: "Switch to dark mode" })).toHaveText("\u263E");
   const light = await background();
   expect(light).not.toBe(dark);
 
@@ -269,7 +280,8 @@ test.describe("in Chinese", () => {
     await page.goto(publish(evening()).url);
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
     await expect(page.locator("h1")).toHaveText("Saturday at the lake");
-    await expect(page.locator(".estimate")).toHaveText("模型估算 · 不构成医疗建议");
+    await expect(page.locator("#foot-estimate")).toHaveText("模型估算 · 不构成医疗建议");
+    await expect(page.getByRole("link", { name: "获取 Piru" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "类别相互作用" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "药代动力学发现" })).toBeVisible();
     await expect(page.getByRole("button", { name: "复制为 Markdown" })).toBeVisible();

@@ -7,8 +7,6 @@ const en = {
   modelEstimate: "Model estimate · not medical advice",
   opening: "Opening…",
 
-  toLight: "Light",
-  toDark: "Dark",
   toLightLabel: "Switch to light mode",
   toDarkLabel: "Switch to dark mode",
 
@@ -26,6 +24,7 @@ const en = {
   layoutBySubstance: "By substance",
   slider: "Time in session",
   now: "Now",
+  sessionPeak: "Session peak",
   substance: "Substance",
   intensity: "Intensity",
   phase: "Phase",
@@ -88,6 +87,7 @@ const en = {
   decrypted: "Decrypted in your browser. The server holds only encrypted data.",
   offlineLink: "This session is carried in the link itself. Nothing was requested from a server.",
   sharedFrom: "Shared from Piru",
+  getPiru: "Get Piru",
 
   errorNotFound: "This link has expired or was deleted.",
   errorIncomplete: "This link is incomplete. Copy the whole link, including everything after the #.",
@@ -106,8 +106,6 @@ const zhHans = {
   modelEstimate: "模型估算 · 不构成医疗建议",
   opening: "正在打开…",
 
-  toLight: "浅色",
-  toDark: "深色",
   toLightLabel: "切换到浅色模式",
   toDarkLabel: "切换到深色模式",
 
@@ -125,6 +123,7 @@ const zhHans = {
   layoutBySubstance: "按物质",
   slider: "场次内时间",
   now: "现在",
+  sessionPeak: "本场峰值",
   substance: "物质",
   intensity: "强度",
   phase: "阶段",
@@ -187,6 +186,7 @@ const zhHans = {
   decrypted: "在你的浏览器中解密。服务器仅保存加密数据。",
   offlineLink: "此场次完全包含在链接中，没有向服务器请求任何数据。",
   sharedFrom: "分享自 Piru",
+  getPiru: "获取 Piru",
 
   errorNotFound: "此链接已过期或已被删除。",
   errorIncomplete: "此链接不完整。复制完整链接，包括 # 之后的全部内容。",

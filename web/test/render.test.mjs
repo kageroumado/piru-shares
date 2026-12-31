@@ -7,6 +7,7 @@ import {
   sessionMarkdown, signed, substanceAt, substanceNames, tPlus, tangents, tripReportMarkdown, valueAt,
 } from "../static/assets/core.mjs";
 import { STRINGS, pickLanguage, translator } from "../static/assets/strings.mjs";
+import { piruPlatform } from "../static/assets/view.mjs";
 import { evening } from "./demo.mjs";
 import { sampleSession } from "./helpers.mjs";
 import { MARKDOWN_PAYLOADS, PAYLOADS } from "./payloads.mjs";
@@ -343,4 +344,17 @@ test("both languages have every string, with the same placeholders", () => {
   assert.equal(translator("en")("started", { date: "Sat, Dec 26", time: "9:47 PM" }), "Started Sat, Dec 26, 9:47 PM");
   // A value is put in as it is: a placeholder inside it is not filled again.
   assert.equal(translator("en")("amountInBody", { amount: "{count}" }), "{count} in body");
+});
+
+test("Get Piru shows the store for the reader's device", () => {
+  const iPhone = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Mobile/15E148 Safari/604.1";
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Safari/605.1.15";
+  const android = "Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36";
+  const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
+  assert.equal(piruPlatform({ userAgent: iPhone, maxTouchPoints: 5 }), "ios");
+  assert.equal(piruPlatform({ userAgent: mac, maxTouchPoints: 5 }), "ios");
+  assert.equal(piruPlatform({ userAgent: mac, maxTouchPoints: 0 }), "mac");
+  assert.equal(piruPlatform({ userAgent: android, maxTouchPoints: 5 }), "android");
+  assert.equal(piruPlatform({ userAgent: windows, maxTouchPoints: 0 }), "web");
+  assert.equal(piruPlatform(), "web");
 });

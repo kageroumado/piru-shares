@@ -131,7 +131,8 @@ test("the page has nothing inline and loads only its own assets", async () => {
 
   for (const match of html.matchAll(/\b(?:src|href|action|poster|data|srcset)="([^"]*)"/g)) {
     const url = match[1];
-    if (url === "https://piruapp.com/") continue;
+    // Links a reader follows away from the page: piruapp.com and Get Piru's three stores.
+    if (url === "https://piruapp.com/" || /^https:\/\/kagerou\.glass\/get\/piru\/(ios|android|mac)\?from=share$/.test(url)) continue;
     assert.match(url, /^\/s\/assets\/[a-z.]+$/, url);
     assert.ok(assets.includes(url.slice("/s/assets/".length)), `${url} does not exist`);
   }

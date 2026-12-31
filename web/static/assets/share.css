@@ -186,26 +186,23 @@ html {
 body {
   margin: 0;
   background-color: var(--bg);
+  /* The site's blooms, on the body as piruapp.com draws them. A position: fixed layer at the
+     viewport's edges is what Safari extends under its status bar and toolbar as a flat band.
+     Past the page's ends Safari shows the page color, so the first layer, which scrolls with
+     the page, fades the blooms into it at the top and the bottom. */
+  background-image:
+    linear-gradient(var(--bg) 0, transparent 96px, transparent calc(100% - 200px), var(--bg) 100%),
+    radial-gradient(62% 38% at 76% 4%, var(--bg-bloom-a) 0%, transparent 72%),
+    radial-gradient(46% 32% at 14% 26%, var(--bg-bloom-b) 0%, transparent 70%),
+    radial-gradient(50% 34% at 84% 58%, var(--bg-bloom-c) 0%, transparent 72%),
+    radial-gradient(54% 36% at 22% 86%, var(--bg-bloom-a) 0%, transparent 72%);
+  background-attachment: scroll, fixed, fixed, fixed, fixed;
   color: var(--ink);
   font: 16px/1.55 var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
   overflow-x: clip;
-}
-
-/* The site's blooms, held still behind the page. A fixed layer, since phones scroll a fixed background with the page. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    radial-gradient(62% 38% at 76% 4%, var(--bg-bloom-a) 0%, transparent 72%),
-    radial-gradient(46% 32% at 14% 26%, var(--bg-bloom-b) 0%, transparent 70%),
-    radial-gradient(50% 34% at 84% 58%, var(--bg-bloom-c) 0%, transparent 72%),
-    radial-gradient(54% 36% at 22% 86%, var(--bg-bloom-a) 0%, transparent 72%);
-  pointer-events: none;
 }
 
 ::selection {
@@ -296,11 +293,12 @@ main,
     var(--glass-shadow-sm);
 }
 
-/* The floating header */
+/* The header scrolls with the page. Safari paints a flat band of the page color under its
+   status bar and toolbar while an element is pinned to the viewport's edge, so a sticky or
+   fixed header would stop the page from showing under the Dynamic Island. */
 
 .top {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 40;
   padding: 12px 0;
   pointer-events: none;
@@ -343,15 +341,19 @@ main,
   border-radius: 50%;
 }
 
+/* A round icon button, as piruapp.com's theme switch is. */
 .theme {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: 50%;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -445,8 +447,8 @@ main,
 
 /* The Now pill of the site's timeline. */
 .live {
-  min-height: 28px;
-  padding: 0 12px;
+  min-height: 32px;
+  padding: 0 14px;
   border-radius: var(--r-pill);
   background: var(--glass-thumb);
   color: var(--accent-text);
@@ -493,12 +495,6 @@ main,
   font-size: 17px;
   line-height: 1.6;
   white-space: pre-wrap;
-}
-
-.estimate {
-  margin-top: 12px;
-  color: var(--ink-muted);
-  font-size: 13px;
 }
 
 /* Cards */
@@ -571,6 +567,12 @@ main,
   color: var(--accent-text);
   font-size: 15px;
   font-weight: 650;
+}
+
+.scrub-note {
+  color: var(--ink-secondary);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .segmented {
@@ -1112,9 +1114,28 @@ button.entry-time:hover .entry-offset {
   background-color: var(--accent-hover);
 }
 
+.get {
+  width: min(100%, var(--column));
+  margin: 24px auto 0;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+.get-piru {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  text-decoration: none;
+}
+
+.get-piru:hover {
+  color: var(--on-accent);
+}
+
 .foot {
   margin-top: 48px;
-  padding-block: 0 40px;
+  padding-block: 0 calc(40px + env(safe-area-inset-bottom));
   color: var(--ink-muted);
   font-size: 14px;
 }
@@ -1302,9 +1323,19 @@ button.entry-time:hover .entry-offset {
 }
 
 @media (pointer: coarse) {
-  .segment,
-  .pill-button {
+  .segment {
     min-height: 44px;
+  }
+
+  /* Refresh keeps the Live pill's height and takes a 44 pt touch past its edges. */
+  .pill-button {
+    position: relative;
+  }
+
+  .pill-button::after {
+    content: "";
+    position: absolute;
+    inset: -6px -2px;
   }
 
   .source {

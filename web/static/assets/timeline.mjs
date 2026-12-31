@@ -27,6 +27,8 @@ export class Timeline {
     this.cursorSec = 0;
     this.nowSec = null;
     this.following = false;
+    // Whether the cursor still stands where the page put it, at the top of the tallest curve.
+    this.atPeak = false;
     this.dragging = false;
     this.width = 0;
 
@@ -34,7 +36,10 @@ export class Timeline {
     this.time = el("p", "scrub-time");
     this.timeOffset = el("strong", "scrub-offset");
     this.timeClock = el("span", "scrub-clock");
-    this.time.append(this.timeOffset, this.timeClock);
+    // Without a Now to follow the cursor starts at the peak, so its offset is said to be the
+    // peak's and is never read as the time elapsed.
+    this.timeNote = el("span", "scrub-note", t("sessionPeak"));
+    this.time.append(this.timeOffset, this.timeClock, this.timeNote);
 
     this.layoutSwitch = el("div", "segmented");
     this.layoutSwitch.setAttribute("role", "group");
@@ -106,8 +111,11 @@ export class Timeline {
     if (first) {
       this.following = this.nowSec !== null;
       this.cursorSec = this.following ? this.nowSec : peakMoment(model);
+      this.atPeak = !this.following;
     } else if (this.following && this.nowSec !== null) {
       this.cursorSec = this.nowSec;
+    } else if (this.atPeak) {
+      this.cursorSec = peakMoment(model);
     } else {
       this.following = false;
       this.cursorSec = clamp(this.cursorSec, 0, model.spanSec);
@@ -129,6 +137,7 @@ export class Timeline {
   show(seconds) {
     if (!this.model) return;
     this.following = false;
+    this.atPeak = false;
     this.cursorSec = clamp(Math.round(seconds), 0, this.model.spanSec);
     this.place();
   }
@@ -323,6 +332,8 @@ export class Timeline {
     const seconds = this.cursorSec;
     this.timeOffset.textContent = tPlus(seconds);
     this.timeClock.textContent = this.clock ? this.clock.full(seconds) : "";
+    this.timeClock.hidden = this.clock === null;
+    this.timeNote.hidden = !this.atPeak;
 
     if (model.series.length > 0) {
       const at = round1(this.x(seconds));
@@ -381,7 +392,7 @@ export class Timeline {
       }
     }
     if (this.rows.length > READ_ALOUD_LIMIT) spoken.push(this.t("andMore", { count: this.rows.length - READ_ALOUD_LIMIT }));
-    const when = this.clock ? `${tPlus(seconds)}, ${this.clock.full(seconds)}` : tPlus(seconds);
+    const when = [tPlus(seconds), ...(this.clock ? [this.clock.full(seconds)] : []), ...(this.atPeak ? [this.t("sessionPeak")] : [])].join(", ");
     this.chart.setAttribute("aria-valuenow", String(Math.round(seconds)));
     this.chart.setAttribute("aria-valuetext", [when, ...spoken].join(". "));
   }

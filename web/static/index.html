@@ -10,6 +10,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#faf5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#050407" media="(prefers-color-scheme: dark)">
+<meta name="apple-itunes-app" content="app-id=6816091306">
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Piru">
@@ -31,7 +32,7 @@
       <img class="brand-icon" src="/s/assets/piru.avif" width="28" height="28" alt="">
       <span>Piru</span>
     </a>
-    <button class="theme glass-pill" id="theme" type="button" hidden></button>
+    <button class="theme glass-pill" id="theme" type="button" hidden><span id="theme-glyph" aria-hidden="true"></span></button>
   </div>
 </header>
 <main id="main">
@@ -42,8 +43,15 @@
     </section>
   </noscript>
 </main>
+<div class="get" id="get-piru" hidden>
+  <a class="button button-primary get-piru" data-platform="ios" href="https://kagerou.glass/get/piru/ios?from=share" rel="noopener noreferrer" hidden>Get Piru</a>
+  <a class="button button-primary get-piru" data-platform="android" href="https://kagerou.glass/get/piru/android?from=share" rel="noopener noreferrer" hidden>Get Piru</a>
+  <a class="button button-primary get-piru" data-platform="mac" href="https://kagerou.glass/get/piru/mac?from=share" rel="noopener noreferrer" hidden>Get Piru</a>
+  <a class="button button-primary get-piru" data-platform="web" href="https://piruapp.com/" rel="noopener noreferrer" hidden>Get Piru</a>
+</div>
 <footer class="foot">
   <p id="foot-note"></p>
+  <p id="foot-estimate"></p>
   <p><span id="shared-from">Shared from Piru</span> · <a href="https://piruapp.com/" rel="noopener noreferrer">piruapp.com</a></p>
 </footer>
 </body>
