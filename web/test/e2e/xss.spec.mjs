@@ -160,15 +160,19 @@ test("what is copied is the session's text, escaped so that Markdown makes nothi
   const model = normalizeSnapshot(snapshot);
   await page.goto(publish(snapshot).url);
 
-  await page.getByRole("button", { name: "Copy as Markdown" }).click();
-  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  // Each button is held by place: both say Copied while their labels overlap in time.
+  const [copyMarkdown, copyReport] = [page.locator(".actions .button").nth(0), page.locator(".actions .button").nth(1)];
+  await expect(copyMarkdown).toHaveText("Copy as Markdown");
+  await copyMarkdown.click();
+  await expect(copyMarkdown).toHaveText("Copied");
   const markdown = await page.evaluate(() => navigator.clipboard.readText());
   expect(markdown).toBe(sessionMarkdown(model));
   expect(markdown.split("\n")[0]).toBe("# \\!\\[\\](https://tracker.example/x)");
   expect(markdown).toContain("*Model estimates. Individual clearance varies. Not medical advice.*");
 
-  await page.getByRole("button", { name: "Copy as Trip Report" }).click();
-  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  await expect(copyReport).toHaveText("Copy as Trip Report");
+  await copyReport.click();
+  await expect(copyReport).toHaveText("Copied");
   const report = await page.evaluate(() => navigator.clipboard.readText());
   expect(report).toBe(tripReportMarkdown(model));
   expect(report).toContain("_Not medical advice. A record of one session, written with Piru._");
